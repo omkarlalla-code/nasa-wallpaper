@@ -1,6 +1,6 @@
 # NASA Wallpaper Scripts
 
-Automatically download and set stunning NASA images as your macOS desktop wallpaper.
+Automatically download and set stunning NASA images as your desktop wallpaper (this branch: Linux/sway; `main` is macOS).
 
 ## Features
 
@@ -22,7 +22,7 @@ Two different scripts to choose from:
 ## Requirements
 
 - Python 3.6+
-- macOS (uses AppleScript to set wallpaper)
+- sway on Linux (uses `swaymsg`); on macOS use the `main` branch
 - Internet connection
 
 ## Installation
@@ -106,6 +106,12 @@ launchctl load ~/Library/LaunchAgents/com.nasa.wallpaper.plist
 3. **Sets Wallpaper**: Uses AppleScript to set the image as your desktop background
 4. **Tracks History**: Maintains a history file to avoid showing the same images repeatedly
 5. **Saves Metadata**: Stores image information and descriptions as JSON files
+
+## Linux (sway) notes
+
+- Wallpaper is applied with `swaymsg output * bg <file> fill` and the latest image is linked at `~/Pictures/wallpapers/current`, which your sway config can point at so it survives restarts.
+- Set your own API key: `export NASA_API_KEY=...` (free at https://api.nasa.gov). Without it `DEMO_KEY` is used (rate limited).
+- HTTPS certificates are verified and only `.jpg`/`.jpeg`/`.png` files are accepted.
 
 ## NASA API
 

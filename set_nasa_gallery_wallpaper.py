@@ -14,10 +14,10 @@ import random
 from datetime import datetime
 from pathlib import Path
 
-# Create SSL context that doesn't verify certificates (for older macOS)
+from linux_wallpaper import ALLOWED_EXTENSIONS, safe_extension, set_wallpaper
+
+# Verify HTTPS certificates normally.
 ssl_context = ssl.create_default_context()
-ssl_context.check_hostname = False
-ssl_context.verify_mode = ssl.CERT_NONE
 
 # NASA Images API endpoint
 NASA_IMAGES_API = "https://images-api.nasa.gov/search"
@@ -135,10 +135,12 @@ def get_random_image():
                 items = asset_data.get('collection', {}).get('items', [])
 
                 # Look for large/original image
-                for item in items:
-                    href = item.get('href', '')
-                    if 'large' in href or 'orig' in href or href.endswith('.jpg') or href.endswith('.png'):
-                        image_url = href
+                hrefs = [i.get("href", "") for i in items]
+                hrefs = [h for h in hrefs if h.lower().endswith(ALLOWED_EXTENSIONS)]
+                for want in ("orig", "large"):
+                    match = next((h for h in hrefs if want in h), None)
+                    if match:
+                        image_url = match
                         break
         except:
             pass  # Use the preview URL if we can't get high-res
@@ -163,45 +165,6 @@ def download_image(url, filename):
         print(f"Error downloading image: {e}", file=sys.stderr)
         return False
 
-def set_wallpaper(image_path):
-    """Set desktop wallpaper on macOS - tries multiple methods"""
-
-    # Method 1: System Events
-    script1 = f'''tell application "System Events" to tell every desktop to set picture to "{image_path}"'''
-
-    # Method 2: Finder
-    script2 = f'''tell application "Finder" to set desktop picture to POSIX file "{image_path}"'''
-
-    # Method 3: Direct database modification (newer macOS)
-    script3 = f'''
-    tell application "System Events"
-        set theDesktops to a reference to every desktop
-        repeat with x from 1 to (count theDesktops)
-            set picture of item x of theDesktops to "{image_path}"
-        end repeat
-    end tell
-    '''
-
-    methods = [
-        ("System Events", script1),
-        ("Finder", script2),
-        ("System Events (loop)", script3)
-    ]
-
-    for method_name, script in methods:
-        try:
-            result = os.system(f"osascript -e '{script}' 2>&1")
-            if result == 0:
-                print(f"Wallpaper set successfully using {method_name}")
-                return True
-        except Exception as e:
-            print(f"Method {method_name} failed: {e}", file=sys.stderr)
-            continue
-
-    # If all methods fail, try opening the image so user can set it manually
-    print("All automated methods failed. Opening image for manual setup...", file=sys.stderr)
-    os.system(f"open '{image_path}'")
-    return False
 
 def main():
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Fetching random NASA image...")
@@ -225,8 +188,12 @@ def main():
     print(f"NASA ID: {image_data['nasa_id']}")
     print(f"URL: {image_data['url']}")
 
+    # NASA's API sometimes returns http:// links; the hosts support HTTPS.
+    if image_data["url"].startswith("http://"):
+        image_data["url"] = "https://" + image_data["url"][len("http://"):]
+
     # Download image
-    image_extension = os.path.splitext(image_data['url'])[1] or '.jpg'
+    image_extension = safe_extension(image_data["url"])
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     image_filename = WALLPAPER_DIR / f"nasa_{timestamp}{image_extension}"
 
@@ -247,10 +214,6 @@ def main():
     metadata_file = WALLPAPER_DIR / f"nasa_{timestamp}.json"
     with open(metadata_file, 'w') as f:
         json.dump(image_data, f, indent=2)
-
-    # Open System Preferences to Desktop & Screen Saver
-    print("Opening System Preferences...")
-    os.system('open -b com.apple.systempreferences /System/Library/PreferencePanes/DesktopScreenEffectsPref.prefPane')
 
     print("Done!")
 

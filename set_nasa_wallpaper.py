@@ -13,14 +13,14 @@ import random
 from datetime import datetime, timedelta
 from pathlib import Path
 
-# Create SSL context that doesn't verify certificates (for older macOS)
-ssl_context = ssl.create_default_context()
-ssl_context.check_hostname = False
-ssl_context.verify_mode = ssl.CERT_NONE
+from linux_wallpaper import safe_extension, set_wallpaper
 
-# NASA API endpoint - using DEMO_KEY (rate limited to 30 requests per hour per IP)
-# For production, get your own key at https://api.nasa.gov
-NASA_API_KEY = "DEMO_KEY"
+# Verify HTTPS certificates normally.
+ssl_context = ssl.create_default_context()
+
+# NASA API key: set NASA_API_KEY in your environment (free at https://api.nasa.gov).
+# DEMO_KEY works but is rate limited (30 requests per hour per IP).
+NASA_API_KEY = os.environ.get("NASA_API_KEY", "DEMO_KEY")
 NASA_APOD_URL = f"https://api.nasa.gov/planetary/apod?api_key={NASA_API_KEY}"
 
 # Directory to store wallpapers
@@ -96,22 +96,6 @@ def download_image(url, filename):
         print(f"Error downloading image: {e}", file=sys.stderr)
         return False
 
-def set_wallpaper(image_path):
-    """Set desktop wallpaper on macOS"""
-    script = f'''
-    tell application "System Events"
-        tell every desktop
-            set picture to "{image_path}"
-        end tell
-    end tell
-    '''
-
-    try:
-        os.system(f"osascript -e '{script}'")
-        return True
-    except Exception as e:
-        print(f"Error setting wallpaper: {e}", file=sys.stderr)
-        return False
 
 def main():
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Fetching random NASA APOD...")
@@ -150,8 +134,11 @@ def main():
     history.append(date)
     save_history(history)
 
+    if image_url.startswith("http://"):
+        image_url = "https://" + image_url[len("http://"):]
+
     # Download image
-    image_extension = os.path.splitext(image_url)[1] or '.jpg'
+    image_extension = safe_extension(image_url)
     image_filename = WALLPAPER_DIR / f"nasa_apod_{date}_{datetime.now().strftime('%H%M')}{image_extension}"
 
     print(f"Downloading to: {image_filename}")
@@ -166,10 +153,6 @@ def main():
     metadata_file = WALLPAPER_DIR / f"nasa_apod_{date}_{datetime.now().strftime('%H%M')}.json"
     with open(metadata_file, 'w') as f:
         json.dump(apod_data, f, indent=2)
-
-    # Open System Preferences to Desktop & Screen Saver
-    print("Opening System Preferences...")
-    os.system('open -b com.apple.systempreferences /System/Library/PreferencePanes/DesktopScreenEffectsPref.prefPane')
 
     print("Done!")
 
