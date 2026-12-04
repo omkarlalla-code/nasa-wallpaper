@@ -38,7 +38,8 @@ SEARCH_KEYWORDS = [
     "artemis mission",
     "aurora",
     "comet",
-    "solar eclipse"
+    "solar eclipse",
+    "international space station"
 ]
 
 # Directory to store wallpapers
@@ -75,13 +76,16 @@ def search_nasa_images(keyword, media_type="image"):
         print(f"Error searching NASA images: {e}", file=sys.stderr)
         return None
 
-def get_random_image():
-    """Get a random high-quality image from NASA's library"""
+def get_random_image(keyword=None):
+    """Get a random high-quality image from NASA's library.
+
+    Pass a keyword to search for that topic instead of a random one.
+    """
     # Load history to avoid duplicates
     history = load_history()
 
-    # Pick a random search keyword
-    keyword = random.choice(SEARCH_KEYWORDS)
+    # Use the given keyword, otherwise pick a random one
+    keyword = keyword or random.choice(SEARCH_KEYWORDS)
     print(f"Searching for: {keyword}")
 
     # Search for images
@@ -166,6 +170,10 @@ def download_image(url, filename):
         return False
 
 
+# Optional: ./set_nasa_gallery_wallpaper.py "international space station"
+KEYWORD = " ".join(sys.argv[1:]).strip() or None
+
+
 def main():
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] Fetching random NASA image...")
 
@@ -174,7 +182,7 @@ def main():
     image_data = None
 
     for attempt in range(max_attempts):
-        image_data = get_random_image()
+        image_data = get_random_image(KEYWORD)
         if image_data:
             break
         print(f"Attempt {attempt + 1} failed, retrying...")
