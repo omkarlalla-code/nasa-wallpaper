@@ -29,3 +29,6 @@ ENV/
 
 # macOS
 .DS_Store
+
+# Wallpaper history log
+history.csv
