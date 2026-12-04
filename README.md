@@ -111,6 +111,7 @@ launchctl load ~/Library/LaunchAgents/com.nasa.wallpaper.plist
 
 - Wallpaper is applied with `swaymsg output * bg <file> fill` and the latest image is linked at `~/Pictures/wallpapers/current`, which your sway config can point at so it survives restarts.
 - Set your own API key: `export NASA_API_KEY=...` (free at https://api.nasa.gov). Without it `DEMO_KEY` is used (rate limited).
+- `set_nasa_gallery_wallpaper.py [hubble|jwst|iss|roman] [--dry-run]` only searches those four archives (Hubble, James Webb, ISS on orbit, Nancy Grace Roman Space Telescope), picks one at random if you give no source, and only accepts landscape images of at least 1920x1080. NASA has no resolution filter, so sizes are checked from the first 256 KB of each candidate.
 - HTTPS certificates are verified and only `.jpg`/`.jpeg`/`.png` files are accepted.
 
 ## NASA API
